@@ -15,20 +15,20 @@ const Relatorios = (function() {
         modal.className = 'modal-overlay';
         modal.innerHTML = `
             <div class="modal-box relatorio-modal">
-                <h3>📊 Relatórios</h3>
+                <h3>Relatórios</h3>
                 <p class="modal-description">Selecione o tipo de relatório desejado</p>
                 <div class="relatorio-opcoes">
                     <div class="relatorio-card" onclick="Relatorios.gerarRelatorio('laboratorios')">
-                        <span class="relatorio-icon">🧪</span><h4>Uso dos Laboratórios</h4><p>Reservas por laboratório e período</p>
+                        <h4>Uso dos Laboratórios</h4><p>Reservas por laboratório e período</p>
                     </div>
                     <div class="relatorio-card" onclick="Relatorios.gerarRelatorio('monitores')">
-                        <span class="relatorio-icon">👥</span><h4>Escala de Monitores</h4><p>Postos ocupados por data</p>
+                        <h4>Escala de Monitores</h4><p>Postos ocupados por data</p>
                     </div>
                     <div class="relatorio-card" onclick="Relatorios.gerarRelatorio('professores')">
-                        <span class="relatorio-icon">👨‍🏫</span><h4>Professores</h4><p>Frequência de uso dos laboratórios</p>
+                        <h4>Professores</h4><p>Frequência de uso dos laboratórios</p>
                     </div>
                     <div class="relatorio-card" onclick="Relatorios.gerarRelatorio('geral')">
-                        <span class="relatorio-icon">📈</span><h4>Relatório Geral</h4><p>Visão completa do período</p>
+                        <h4>Relatório Geral</h4><p>Visão completa do período</p>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -94,8 +94,8 @@ const Relatorios = (function() {
             : dados.periodos.map(p => `${esc(p.nome)} (${Utils.formatarData(p.dataInicio)} - ${Utils.formatarData(p.dataFim)})`).join(' | ');
 
         let conteudo = `
-            <div class="relatorio-header"><h1>📊 Relatório Escolar</h1><p>Gerado em: ${hoje}</p></div>
-            <div class="relatorio-info"><h3>📅 Período: ${periodoTxt}</h3></div>`;
+            <div class="relatorio-header"><h1>Relatório Escolar</h1><p>Gerado em: ${hoje}</p></div>
+            <div class="relatorio-info"><h3>Período: ${periodoTxt}</h3></div>`;
 
         switch (tipo) {
             case 'laboratorios': conteudo += relatorioLaboratorios(dados); break;
@@ -110,7 +110,7 @@ const Relatorios = (function() {
     const ordenar = (a, b) => a.data.localeCompare(b.data) || a.slot.localeCompare(b.slot);
 
     function relatorioLaboratorios(dados) {
-        let html = '<h2>🧪 Uso dos Laboratórios</h2>';
+        let html = '<h2>Uso dos Laboratórios</h2>';
         const labs = Object.keys(dados.reservas).sort();
         if (labs.length === 0) return html + '<p class="relatorio-vazio">Nenhuma reserva encontrada</p>';
 
@@ -134,7 +134,7 @@ const Relatorios = (function() {
     }
 
     function relatorioMonitores(dados) {
-        let html = '<h2>👥 Escala de Monitores</h2>';
+        let html = '<h2>Escala de Monitores</h2>';
         if (dados.monitoria.length === 0) return html + '<p class="relatorio-vazio">Nenhuma escala de monitoria encontrada</p>';
 
         const lista = dados.monitoria.slice().sort((a, b) =>
@@ -160,7 +160,7 @@ const Relatorios = (function() {
             });
         });
 
-        let html = '<h2>👨‍🏫 Frequência de Uso por Professor</h2>';
+        let html = '<h2>Frequência de Uso por Professor</h2>';
         const nomes = Object.keys(uso).sort((a, b) => uso[b].total - uso[a].total || a.localeCompare(b, 'pt-BR'));
         if (nomes.length === 0) return html + '<p class="relatorio-vazio">Nenhum dado de professor encontrado</p>';
 
@@ -182,7 +182,7 @@ const Relatorios = (function() {
                 <span class="estatistica-valor">${valor}</span><span class="estatistica-label">${rotulo}</span>
             </div>`;
         return `
-            <h2>📈 Relatório Geral</h2>
+            <h2>Relatório Geral</h2>
             <div class="relatorio-cards">
                 ${card(Object.keys(dados.reservas).length, 'Laboratórios usados')}
                 ${card(dados.professores.size, 'Professores')}

@@ -54,7 +54,6 @@ const Periodos = (function() {
         if (periodos.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
-                    <span class="empty-icon">📅</span>
                     <p>Nenhum período letivo cadastrado</p>
                     <p class="empty-hint">Clique em "Novo Período" para começar</p>
                 </div>`;
@@ -71,20 +70,20 @@ const Periodos = (function() {
                             <h4>${esc(p.nome)}</h4>
                             <span class="periodo-tipo-badge">${esc(p.tipo || 'Personalizado')}</span>
                         </div>
-                        <span class="periodo-status">${p.ativo ? '✅ Ativo' : '⏸️ Inativo'}</span>
+                        <span class="periodo-status">${p.ativo ? 'Ativo' : 'Inativo'}</span>
                     </div>
-                    <div class="periodo-datas"><span>📅 ${Utils.formatarData(p.dataInicio)} - ${Utils.formatarData(p.dataFim)}</span></div>
+                    <div class="periodo-datas"><span>${Utils.formatarData(p.dataInicio)} — ${Utils.formatarData(p.dataFim)}</span></div>
                     <div class="periodo-dias">
                         <span class="periodo-dias-label">Dias com aula:</span>
                         <span class="periodo-dias-valor">${dias}</span>
                     </div>
-                    ${p.observacoes ? `<div class="periodo-obs"><small>📝 ${esc(p.observacoes)}</small></div>` : ''}
+                    ${p.observacoes ? `<div class="periodo-obs"><small>${esc(p.observacoes)}</small></div>` : ''}
                     <div class="periodo-acoes">
                         <button class="btn-small ${p.ativo ? 'btn-desativar' : 'btn-ativar'}" data-periodo-acao="ativar" data-id="${id}">
-                            ${p.ativo ? '🔴 Desativar' : '🟢 Ativar'}
+                            ${p.ativo ? 'Desativar' : 'Ativar'}
                         </button>
-                        <button class="btn-small btn-duplicar" data-periodo-acao="duplicar" data-id="${id}">📋 Duplicar</button>
-                        <button class="btn-small btn-excluir" data-periodo-acao="excluir" data-id="${id}">🗑️ Excluir</button>
+                        <button class="btn-small btn-duplicar" data-periodo-acao="duplicar" data-id="${id}">Duplicar</button>
+                        <button class="btn-small btn-excluir" data-periodo-acao="excluir" data-id="${id}">Excluir</button>
                     </div>
                 </div>`;
         }).join('');
@@ -129,7 +128,7 @@ const Periodos = (function() {
 
     function mostrarModalNovoPeriodo() {
         abrirModal(`
-            <h3>➕ Novo Período Letivo</h3>
+            <h3>Novo Período Letivo</h3>
             <div class="form-group">
                 <label>Nome do Período</label>
                 <input type="text" id="periodo-nome" placeholder="Ex: 1º Semestre ${new Date().getFullYear()}">
@@ -180,7 +179,7 @@ const Periodos = (function() {
     function mostrarModalMesCompleto() {
         const hoje = new Date();
         abrirModal(`
-            <h3>📅 Adicionar Mês Inteiro</h3>
+            <h3>Adicionar Mês Inteiro</h3>
             <div class="form-group">
                 <label>Selecione o Mês</label>
                 <select id="mes-select">

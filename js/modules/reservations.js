@@ -100,14 +100,14 @@ const Reservations = (function() {
         // Mantém visível um valor já gravado mesmo que o cadastro tenha sido removido depois
         if (selecionado && !nomes.includes(selecionado)) nomes.push(selecionado);
         return '<option value="">Selecione um professor</option>' +
-            nomes.map(n => `<option value="${esc(n)}" ${n === selecionado ? 'selected' : ''}>👨‍🏫 ${esc(n)}</option>`).join('');
+            nomes.map(n => `<option value="${esc(n)}" ${n === selecionado ? 'selected' : ''}>${esc(n)}</option>`).join('');
     }
 
     function gerarOpcoesTurmas(selecionada) {
         const turmas = Database.getData('turmas');
         if (selecionada && !turmas.includes(selecionada)) turmas.push(selecionada);
         return '<option value="">Selecione uma turma</option>' +
-            turmas.map(t => `<option value="${esc(t)}" ${t === selecionada ? 'selected' : ''}>🏫 ${esc(t)}</option>`).join('');
+            turmas.map(t => `<option value="${esc(t)}" ${t === selecionada ? 'selected' : ''}>${esc(t)}</option>`).join('');
     }
 
     function gerarOpcoesMonitores(selecionado) {
@@ -126,7 +126,7 @@ const Reservations = (function() {
         return '<option value="">Selecione um monitor</option>' +
             nomes.map(n => {
                 const ts = turmaDe[n] || [];
-                return `<option value="${esc(n)}" data-turma="${ts.length === 1 ? esc(ts[0]) : ''}" ${n === selecionado ? 'selected' : ''}>👤 ${esc(n)}</option>`;
+                return `<option value="${esc(n)}" data-turma="${ts.length === 1 ? esc(ts[0]) : ''}" ${n === selecionado ? 'selected' : ''}>${esc(n)}</option>`;
             }).join('');
     }
 
@@ -142,7 +142,7 @@ const Reservations = (function() {
             header?.parentNode?.insertBefore(msg, header.nextSibling);
         }
         const m = Database.getMarcacao(data);
-        msg.textContent = `🔒 DIA BLOQUEADO - ${m && m.desc ? m.desc : 'Fora do período letivo'}`;
+        msg.textContent = `DIA BLOQUEADO — ${m && m.desc ? m.desc : 'Fora do período letivo'}`;
     }
 
     // ==================== RESERVAS DE LABORATÓRIO ====================
@@ -261,7 +261,7 @@ const Reservations = (function() {
         const dis = bloqueado ? 'disabled' : '';
 
         if (postos.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:30px;">📋 Nenhum posto configurado para esta área</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:30px;">Nenhum posto configurado para esta área</td></tr>';
             return;
         }
 

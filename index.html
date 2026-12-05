@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
     <title>Portal Gestão Escolar v3.2</title>
     
-    <!-- Favicon -->
-    <link rel="icon" type="image/png" href="imagens/brasao.png">
+    <!-- Favicon (logo do cubo do Portal Escolar) -->
+    <link rel="icon" type="image/svg+xml" href="imagens/favicon.svg">
+    <link rel="alternate icon" type="image/png" href="imagens/brasao.png">
     
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -26,14 +27,14 @@
             <!-- Login Form -->
             <div id="login-form" class="auth-content">
             <div class="auth-brand">
-                <div class="logo-icon">
+                <div class="logo-icon logo-icon-main">
                     <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path d="M12 2L2 7v10l10 5 10-5V7l-10-5z"/>
                         <path d="M2 7l10 5 10-5M12 22V12"/>
                     </svg>
                 </div>
                 <h1>Portal Escolar</h1>
-                <p>Bem-vindo de volta! Por favor, insira seus dados.</p>
+                <p>Bem-vindo de volta! Insira seus dados.</p>
             </div>
             
             <div class="form-group">
@@ -137,9 +138,9 @@
                     </div>
                 </div>
                 
-                <button class="btn-primary" onclick="Auth.handleSignup()">Finalizar Cadastro</button>
+                <button class="btn-primary btn-signup" onclick="Auth.handleSignup()">Finalizar Cadastro</button>
                 
-                <p class="auth-switch">
+                <p class="auth-switch auth-switch-signup">
                     Já tem conta? 
                     <a href="javascript:void(0)" onclick="UI.toggleAuth('login')">Fazer Login</a>
                 </p>
@@ -152,7 +153,13 @@
         <div class="header-container">
             <div class="header-left">
                 <div class="portal-brand">
-                    <span class="portal-title">Portal Escolar</span>
+                    <span class="portal-logo" onclick="Navigation.showSection('menu')" title="Voltar ao menu principal" role="button" tabindex="0">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                            <path d="M12 2L2 7v10l10 5 10-5V7l-10-5z"/>
+                            <path d="M2 7l10 5 10-5M12 22V12"/>
+                        </svg>
+                    </span>
+                    <span class="portal-title" onclick="Navigation.showSection('menu')" title="Voltar ao menu principal" role="button" tabindex="0">Portal Escolar</span>
                     <span class="portal-divider">|</span>
                     <span class="school-name-header">EEEP Comendador Miguel Gurgel</span>
                 </div>
@@ -167,12 +174,14 @@
     </header>
 
     <!-- Conteúdo Principal do App -->
-   <div id="main-menu" class="app-section active">
+    <div id="app-content">
+    <main class="main-viewport">
+    <div id="main-menu" class="app-section active">
     <!-- Hero Banner - Estilo painel administrativo -->
     <div class="hero-banner-painel">
         <div class="hero-banner-left">
             <div class="banner-placeholder">
-                <img src="imagens/brasao.png" alt="Brasão da Escola" class="banner-image" onerror="this.style.display='none'">
+                <img src="imagens/brasao.png" alt="EEEP Comendador Miguel Gurgel" class="banner-image" onerror="this.onerror=null;this.src='imagens/brasao.jpeg'">
             </div>
         </div>
         <div class="hero-banner-right">
@@ -180,7 +189,7 @@
                 <div class="welcome-badge-line"></div>
                 <span class="welcome-badge-text" id="painel-badge">PAINEL</span>
             </div>
-            <h1 class="welcome-title-painel">Bem-vindo, <span id="welcome-user-name">servidor</span>! <span class="emoji-butterfly">🦋</span></h1>
+            <h1 class="welcome-title-painel">Bem-vindo, <span id="welcome-user-name">servidor</span>!</h1>
             <p class="welcome-description-painel">O que você deseja gerenciar hoje? Explore seus atalhos rápidos abaixo.</p>
             <div class="session-badge">
                 <div class="session-badge-dot"></div>
@@ -282,8 +291,11 @@
             <!-- Seção de Reservas -->
             <div id="sec-reservas" class="app-section">
                 <div class="section-header">
-                    <button class="back-link" onclick="Navigation.showSection('menu')">
-                        ← Voltar ao Menu
+                    <button class="btn-back" onclick="Navigation.showSection('menu')" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Voltar ao Menu
                     </button>
                     <h2>Alocação de Laboratórios</h2>
                 </div>
@@ -383,8 +395,11 @@
             <!-- Seção de Monitoria -->
             <div id="sec-monitoria" class="app-section">
                 <div class="section-header">
-                    <button class="back-link" onclick="Navigation.showSection('menu')">
-                        ← Voltar ao Menu
+                    <button class="btn-back" onclick="Navigation.showSection('menu')" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Voltar ao Menu
                     </button>
                     <h2>Escala de Monitoria</h2>
                 </div>
@@ -490,8 +505,11 @@
             <!-- Seção de Configurações -->
             <div id="sec-cadastros" class="app-section">
                 <div class="section-header">
-                    <button class="back-link" onclick="Navigation.showSection('menu')">
-                        ← Voltar ao Menu
+                    <button class="btn-back" onclick="Navigation.showSection('menu')" type="button">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Voltar ao Menu
                     </button>
                     <h2>Painel do Coordenador</h2>
                 </div>

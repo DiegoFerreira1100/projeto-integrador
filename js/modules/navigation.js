@@ -64,9 +64,7 @@ const Navigation = (function() {
         const display = document.getElementById('current-lab-display');
         if (!display) return;
         const lab = Reservations.getCurrentLab();
-        const icon = display.querySelector('.current-lab-icon');
         const name = display.querySelector('.current-lab-name');
-        if (icon) icon.textContent = lab.includes('Hardware') ? '🛠️' : lab.includes('Multimídia') ? '🎬' : '💻';
         if (name) name.textContent = lab;
     }
 
@@ -74,11 +72,8 @@ const Navigation = (function() {
         const display = document.getElementById('current-monitoria-display');
         if (!display) return;
         const area = Reservations.getCurrentMonitoriaArea();
-        const icons = { Geral: '🏠', Lei: '⚖️', Hardware: '🛠️', Multimídia: '🎬' };
         const names = { Geral: 'Monitoria Geral', Lei: 'Monitor Lei', Hardware: 'Monitor Hardware', Multimídia: 'Monitor Multimeios' };
-        const icon = display.querySelector('.current-lab-icon');
         const name = display.querySelector('.current-lab-name');
-        if (icon) icon.textContent = icons[area] || '🏠';
         if (name) name.textContent = names[area] || 'Monitoria Geral';
     }
 

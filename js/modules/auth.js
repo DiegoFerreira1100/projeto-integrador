@@ -61,6 +61,28 @@ const Auth = (function() {
             const el = document.getElementById(id);
             if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); });
         });
+        restaurarLembrarMe();
+    }
+
+    // ===== LEMBRAR-ME (e-mail + checkbox) =====
+    const LEMBRAR_KEY = 'portal_lembrar_email';
+
+    function restaurarLembrarMe() {
+        try {
+            const salvo = localStorage.getItem(LEMBRAR_KEY);
+            if (!salvo) return;
+            const emailEl = document.getElementById('login-email');
+            const checkEl = document.getElementById('remember-me');
+            if (emailEl) emailEl.value = salvo;
+            if (checkEl) checkEl.checked = true;
+        } catch (_) { /* localStorage indisponível */ }
+    }
+
+    function salvarLembrarMe(email, lembrar) {
+        try {
+            if (lembrar && email) localStorage.setItem(LEMBRAR_KEY, email);
+            else localStorage.removeItem(LEMBRAR_KEY);
+        } catch (_) { /* localStorage indisponível */ }
     }
 
     // ===== LOGIN =====
@@ -85,7 +107,7 @@ const Auth = (function() {
     async function handleLogin() {
         const email = document.getElementById('login-email')?.value.trim();
         const senha = document.getElementById('login-pass')?.value; // senha não deve ser "trimada"
-        const lembrar = document.getElementById('remember-me')?.checked;
+        const lembrar = !!document.getElementById('remember-me')?.checked;
 
         if (!email || !senha) {
             mostrarMensagem('Preencha todos os campos!', 'erro');
@@ -93,9 +115,11 @@ const Auth = (function() {
         }
 
         try {
-            // "Lembrar-me": sessão permanente; desmarcado: some ao fechar o navegador
+            // Persistência Firebase: LOCAL = permanece após fechar o navegador; SESSION = some ao fechar
             const P = firebase.auth.Auth.Persistence;
             await window.auth.setPersistence(lembrar ? P.LOCAL : P.SESSION);
+            // Guarda o e-mail para pré-preencher na próxima visita (quando marcado)
+            salvarLembrarMe(email, lembrar);
             await window.auth.signInWithEmailAndPassword(email, senha);
             // O restante acontece em onAuthStateChanged
         } catch (error) {
@@ -115,15 +139,26 @@ const Auth = (function() {
     }
 
     async function handleForgotPassword() {
-        const email = document.getElementById('login-email')?.value.trim();
+        const emailEl = document.getElementById('login-email');
+        const email = emailEl?.value.trim();
         if (!email) {
-            mostrarMensagem('Digite seu e-mail no campo acima e clique novamente em "Esqueceu a senha?".', 'info');
+            if (emailEl) {
+                emailEl.focus();
+                emailEl.style.borderColor = 'var(--primary)';
+                setTimeout(() => { emailEl.style.borderColor = ''; }, 1500);
+            }
+            mostrarMensagem('Digite seu e-mail no campo acima e clique de novo em "Esqueceu a senha?".', 'info');
+            return;
+        }
+        if (!window.auth) {
+            mostrarMensagem('Serviço de autenticação indisponível. Recarregue a página.', 'erro');
             return;
         }
         try {
             await window.auth.sendPasswordResetEmail(email);
-            mostrarMensagem('Enviamos um link de redefinição para o seu e-mail.', 'sucesso');
+            mostrarMensagem('Link de redefinição enviado! Confira a caixa de entrada (e o spam).', 'sucesso');
         } catch (error) {
+            console.error('Erro ao redefinir senha:', error);
             mostrarMensagem(mensagemDeErro(error, 'Não foi possível enviar o e-mail de redefinição.'), 'erro');
         }
     }

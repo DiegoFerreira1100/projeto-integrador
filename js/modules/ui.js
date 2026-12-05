@@ -46,7 +46,7 @@ const UI = (function() {
             ? '<li class="empty-message">Nenhum professor cadastrado</li>'
             : itens.map(nome => `
                 <li class="list-item">
-                    <span class="item-nome">👨‍🏫 ${esc(nome)}</span>
+                    <span class="item-nome">${esc(nome)}</span>
                     <button class="btn-delete" data-acao="remover-professor" data-nome="${esc(nome)}" title="Remover professor">
                         <span class="delete-icon">×</span>
                     </button>
@@ -61,7 +61,7 @@ const UI = (function() {
             ? '<li class="empty-message">Nenhuma turma cadastrada</li>'
             : itens.map(turma => `
                 <li class="list-item">
-                    <span class="item-nome">🏫 ${esc(turma)}</span>
+                    <span class="item-nome">${esc(turma)}</span>
                     <button class="btn-delete" data-acao="remover-turma" data-turma="${esc(turma)}" title="Remover turma">
                         <span class="delete-icon">×</span>
                     </button>
@@ -76,7 +76,6 @@ const UI = (function() {
         if (turmas.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
-                    <span class="empty-icon">📚</span>
                     <p>Nenhuma turma cadastrada</p>
                     <p class="empty-hint">Cadastre uma turma primeiro</p>
                 </div>`;
@@ -93,13 +92,13 @@ const UI = (function() {
                 ? '<p class="empty-monitores">Nenhum monitor cadastrado</p>'
                 : monitores.map(m => `
                     <div class="monitor-item">
-                        <span class="monitor-nome">👤 ${esc(m)}</span>
+                        <span class="monitor-nome">${esc(m)}</span>
                         <button class="btn-delete-small" data-acao="remover-monitor" data-turma="${esc(turma)}" data-nome="${esc(m)}" title="Remover monitor">×</button>
                     </div>`).join('');
             return `
                 <div class="turma-monitores-card">
                     <div class="turma-header">
-                        <h4>📖 ${esc(turma)}</h4>
+                        <h4>${esc(turma)}</h4>
                         <span class="monitores-count">${monitores.length} monitor(es)</span>
                     </div>
                     <div class="monitores-list">${lista}</div>
@@ -172,10 +171,9 @@ const UI = (function() {
 
         while (container.children.length > 4) container.removeChild(container.firstChild);
 
-        const icones = { sucesso: '✅ ', erro: '❌ ', info: 'ℹ️ ' };
         const toast = document.createElement('div');
         toast.className = `toast ${tipo}`;
-        toast.textContent = (icones[tipo] || '📌 ') + mensagem;
+        toast.textContent = mensagem;
         container.appendChild(toast);
 
         setTimeout(() => {

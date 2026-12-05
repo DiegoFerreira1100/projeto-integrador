@@ -129,7 +129,7 @@ const Calendar = (function() {
         } else if (!isLetivo) {
             const label = document.createElement('span');
             label.className = 'day-label';
-            label.textContent = '🔒';
+            label.textContent = 'Bloq.';
             cell.appendChild(label);
         }
 
@@ -230,7 +230,7 @@ const Calendar = (function() {
         const fmt = Utils.formatarData(selectedDate);
         [['selected-date-label', 'Horários para'], ['selected-monitoria-date-label', 'Escala para']].forEach(([id, txt]) => {
             const el = document.getElementById(id);
-            if (el) el.textContent = `📅 ${txt}: ${fmt}`;
+            if (el) el.textContent = `${txt}: ${fmt}`;
         });
     }
 

@@ -61,7 +61,7 @@ const ConfigDias = (function() {
                      data-dia-id="${dia.id}"
                      title="${dia.completo}">
                     <span class="dia-nome">${dia.abreviado}</span>
-                    <span class="dia-status">${isBloqueado ? '🔴 Bloqueado' : '🟢 Disponível'}</span>
+                    <span class="dia-status">${isBloqueado ? 'Bloqueado' : 'Disponível'}</span>
                 </div>
             `;
         }).join('');

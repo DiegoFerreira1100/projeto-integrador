@@ -216,7 +216,7 @@ const Database = (function() {
         const temConta = docs.some(p => p.uid);
         let msg = `Tem certeza que deseja remover o professor <strong>${Utils.escapar(nome)}</strong>?`;
         if (temConta) {
-            msg += '<br><br><span style="color:#f59e0b;">⚠️ Este professor tem conta no sistema. ' +
+            msg += '<br><br><span style="color:#f59e0b;">Atenção: este professor tem conta no sistema. ' +
                    'Ele volta para a lista automaticamente no próximo login (o acesso dele não é afetado).</span>';
         }
         UI.showConfirmModal('Remover Professor', msg, async () => {
@@ -251,7 +251,7 @@ const Database = (function() {
         UI.showConfirmModal(
             'Remover Turma',
             `Tem certeza que deseja remover a turma <strong>${Utils.escapar(turma)}</strong>?<br><br>` +
-            '<span style="color:#ef4444;">⚠️ Os monitores desta turma também serão removidos! ' +
+            '<span style="color:#ef4444;">Atenção: os monitores desta turma também serão removidos. ' +
             'Reservas e escalas já gravadas continuam no histórico.</span>',
             async () => {
                 const r = await executar('remover turma', () => mutarCadastros(c => {
