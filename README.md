@@ -1,65 +1,64 @@
-# 🏫 Portal Gestão Escolar v3.0
+# Portal Escolar v4.0
 
-Sistema profissional para gestão de laboratórios, monitoria e calendário escolar.
+Sistema web de gestão escolar da EEEP Comendador Miguel Gurgel: reserva de laboratórios,
+escala de monitoria, calendário letivo e relatórios.
 
-## ✨ Funcionalidades
+**Tecnologias:** HTML5, CSS3, JavaScript (sem framework), Firebase Authentication,
+Cloud Firestore e Firebase Hosting.
 
-### 🔐 Autenticação
-- Login com email e senha
-- Cadastro de novos usuários
-- Sessão persistente por 8 horas
-- Usuário admin padrão
+## Perfis
+| Perfil | Pode |
+|---|---|
+| Professor (cadastro aberto) | Reservar laboratórios e montar a escala de monitoria |
+| Coordenador | Tudo acima + professores, turmas, monitores, períodos letivos, feriados/eventos, relatórios e backup |
 
-### 📅 Calendário
-- Visualização mensal
-- Marcação de feriados e eventos
-- Clique direito para personalizar
-- Dias bloqueados configuráveis
+O perfil de coordenador **não** pode ser escolhido no cadastro. Para promover alguém:
+Firebase Console → Firestore → coleção `users` → documento do usuário → campo `perfil` = `coordenador`.
 
-### 🧪 Laboratórios
-- 3 laboratórios: LEI, Hardware, Multimídia
-- Reserva por horário
-- Seleção de professores e turmas
+## Onde ficam os dados (Firestore)
+| Coleção | Conteúdo |
+|---|---|
+| `users/{uid}` | perfil de cada usuário |
+| `cadastros/geral` | turmas e monitores por turma |
+| `professores/{id}` | lista de professores |
+| `periodos/{id}` | períodos letivos |
+| `marcacoes/{AAAA-MM-DD}` | feriados e eventos |
+| `reservas/{lab_data_horário}` | reservas de laboratório |
+| `monitoria/{área_data_posto}` | escala de monitoria |
 
-### 🛡️ Monitoria
-- 5 postos de trabalho fixos
-- Escala por data
-- Atribuição de monitores e turmas
+Nada de dados do sistema é guardado no `localStorage`.
 
-### ⚙️ Configurações
-- Cadastro de professores
-- Cadastro de turmas
-- Cadastro de monitores
-- Configuração de dias bloqueados
+## Estrutura
+```
+index.html
+css/                    main.css, components.css, responsive.css
+js/app.js               inicialização
+js/modules/
+  firebase-config.js    configuração do Firebase
+  utils.js              datas (horário local) e escape de HTML
+  database.js           acesso ao Firestore, cache em tempo real, backup e migração
+  auth.js               login, cadastro, Google, redefinição de senha
+  periodos.js           períodos letivos
+  calendar.js           calendário
+  reservations.js       reservas de laboratório e escala de monitoria
+  relatorios.js         relatórios
+  navigation.js, ui.js  navegação e interface
+firestore.rules         regras de segurança do banco
+firebase.json           hosting + regras
+```
 
-## 🚀 Como Usar
+## Publicar
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy --only firestore:rules,hosting
+```
+**Antes** de publicar as regras, confirme que existe pelo menos um usuário com `perfil: "coordenador"`
+na coleção `users` (senão ninguém conseguirá gerenciar os cadastros).
 
-### Acesso Inicial
-- **Email:** admin@escola.com
-- **Senha:** admin123
+Para o botão "Acesse com e-mail institucional" funcionar, habilite o provedor **Google** em
+Authentication → Sign-in method e confira o domínio em Authentication → Settings → Authorized domains.
 
-### Navegação
-1. Menu principal com 4 cards
-2. Clique em qualquer laboratório para reservas
-3. "Monitoria" para escala dos postos
-4. "Configurar" para cadastros e configurações
-
-### Calendário
-- Clique em um dia para selecionar
-- Clique direito para marcar feriado/evento
-- Dias bloqueados (configuráveis) aparecem em vermelho
-
-### Reservas
-- Selecione o dia no calendário
-- Escolha professor e turma para cada horário
-- Dias bloqueados não permitem reservas
-
-## 🛠️ Tecnologias
-
-- HTML5
-- CSS3 (com variáveis CSS)
-- JavaScript (modular)
-- LocalStorage para persistência
-- Design responsivo
-
-## 📁 Estrutura do Projeto
+## Dados da versão antiga (localStorage)
+Ao entrar como coordenador num navegador que ainda tenha dados da versão antiga, o sistema oferece enviá-los
+ao Firestore e, depois do envio, apaga as chaves antigas do navegador.

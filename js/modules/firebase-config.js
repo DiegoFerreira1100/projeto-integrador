@@ -1,8 +1,9 @@
 // ============================================
-// FIREBASE-CONFIG.JS - Configuração do Firebase
+// FIREBASE-CONFIG.JS
+// A apiKey do Firebase para web NÃO é um segredo (ela só identifica o projeto).
+// Quem protege os dados são as regras do Firestore (firestore.rules).
 // ============================================
 
-// Configuração do seu projeto Firebase
 const firebaseConfig = {
   apiKey: "AIzaSyDT1I4M-p7StR5SghbemE1jNZQpy7oZqek",
   authDomain: "portal-c1e64.firebaseapp.com",
@@ -12,12 +13,8 @@ const firebaseConfig = {
   appId: "1:946195631452:web:2a15587cb1282301164599"
 };
 
-// Inicializar Firebase (USANDO A VERSÃO COMPATÍVEL - sem 'import')
 firebase.initializeApp(firebaseConfig);
 
-// Disponibilizar globalmente para os outros módulos usarem
+// Disponibiliza globalmente para os módulos
 window.auth = firebase.auth();
 window.db = firebase.firestore();
-
-console.log('🔥 Firebase configurado com sucesso!');
-console.log('📁 Projeto:', firebaseConfig.projectId);

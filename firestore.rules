@@ -1,0 +1,98 @@
+rules_version = '2';
+
+// REGRAS DE SEGURANÇA DO PORTAL ESCOLAR
+// - Só usuários logados (e com perfil criado) leem os dados.
+// - Professor: faz reservas de laboratório e escala de monitoria.
+// - Coordenador: além disso, gerencia cadastros, períodos, feriados/eventos e usuários.
+// - Ninguém consegue se promover a coordenador pelo site: isso é feito pela
+//   coordenação no Firebase Console (users/{uid} -> campo "perfil" = "coordenador").
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logado() {
+      return request.auth != null;
+    }
+    function perfilExiste() {
+      return logado() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    function perfilAtual() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.perfil;
+    }
+    function ehUsuario() {
+      return perfilExiste() && perfilAtual() in ['professor', 'coordenador'];
+    }
+    function ehCoordenador() {
+      return perfilExiste() && perfilAtual() == 'coordenador';
+    }
+
+    // ---- Perfis ----
+    match /users/{uid} {
+      allow read: if logado() && (request.auth.uid == uid || ehCoordenador());
+      // Cadastro aberto: só pode criar o PRÓPRIO perfil, e sempre como professor
+      allow create: if logado() && request.auth.uid == uid
+                    && request.resource.data.perfil == 'professor'
+                    && request.resource.data.uid == uid;
+      // O próprio usuário pode atualizar seus dados, mas não trocar o perfil
+      allow update: if logado() && request.auth.uid == uid
+                    && request.resource.data.perfil == resource.data.perfil;
+      allow update: if ehCoordenador();
+      allow delete: if false;
+    }
+
+    // ---- Cadastros (turmas e monitores) ----
+    match /cadastros/{doc} {
+      allow read: if ehUsuario();
+      allow write: if ehCoordenador();
+    }
+
+    // ---- Professores ----
+    match /professores/{id} {
+      allow read: if ehUsuario();
+      // o professor registra a si mesmo (id = uid); o coordenador gerencia qualquer um
+      allow create, update: if ehCoordenador()
+                            || (ehUsuario() && id == request.auth.uid && request.resource.data.uid == request.auth.uid);
+      allow delete: if ehCoordenador();
+    }
+
+    // ---- Feriados/eventos e períodos letivos ----
+    match /marcacoes/{id} {
+      allow read: if ehUsuario();
+      allow write: if ehCoordenador();
+    }
+    match /periodos/{id} {
+      allow read: if ehUsuario();
+      allow write: if ehCoordenador();
+    }
+
+    // ---- Reservas de laboratório ----
+    match /reservas/{id} {
+      allow read: if ehUsuario();
+      allow create, update: if ehUsuario()
+                            && request.resource.data.lab is string
+                            && request.resource.data.data is string
+                            && request.resource.data.data.size() == 10
+                            && request.resource.data.slot is string
+                            && request.resource.data.professor is string
+                            && request.resource.data.turma is string;
+      allow delete: if ehUsuario();
+    }
+
+    // ---- Escala de monitoria ----
+    match /monitoria/{id} {
+      allow read: if ehUsuario();
+      allow create, update: if ehUsuario()
+                            && request.resource.data.area is string
+                            && request.resource.data.data is string
+                            && request.resource.data.data.size() == 10
+                            && request.resource.data.posto is string
+                            && request.resource.data.monitor is string;
+      allow delete: if ehUsuario();
+    }
+
+    // Qualquer outra coleção: bloqueada
+    match /{outro=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,224 +1,260 @@
 // ============================================
-// AUTH.JS - Sistema de Autenticacao com Firebase
+// AUTH.JS - Autenticação (Firebase Auth) e perfis (Firestore users/{uid})
+//
+// Segurança: o perfil "coordenador" NÃO pode mais ser escolhido no cadastro.
+// Quem promove um usuário a coordenador é a coordenação, direto no Firebase
+// Console (users/{uid} -> perfil = "coordenador"). As regras do Firestore
+// (firestore.rules) é que realmente bloqueiam escritas indevidas.
 // ============================================
 
 const Auth = (function() {
-    
-    // ===== INICIALIZACAO =====
+
+    let usuarioAtual = null;     // { uid, nome, email, perfil }
+    let cadastrando = false;     // evita corrida entre criar conta e gravar o perfil
+
+    // ===== INICIALIZAÇÃO =====
     function init() {
         setupEventListeners();
-        
-        // Observar mudanças no estado de autenticação do Firebase
-        if (window.auth) {
-            window.auth.onAuthStateChanged(async (user) => {
-                if (user) {
-                    console.log('Usuário logado no Firebase:', user.email);
-                    
-                    // Buscar perfil do usuário no Firestore
-                    try {
-                        const userDoc = await window.db.collection('users').doc(user.uid).get();
-                        const userData = userDoc.data();
-                        
-                        if (userData) {
-                            entrarSistema(userData);
-                        } else {
-                            console.error('Usuário sem perfil no Firestore');
-                            // Criar perfil padrão para usuário existente
-                            const defaultProfile = {
-                                nome: user.email.split('@')[0],
-                                email: user.email,
-                                perfil: 'professor',
-                                uid: user.uid
-                            };
-                            await window.db.collection('users').doc(user.uid).set(defaultProfile);
-                            entrarSistema(defaultProfile);
-                        }
-                    } catch (error) {
-                        console.error('Erro ao buscar perfil:', error);
-                    }
-                } else {
-                    console.log('Nenhum usuário logado');
-                    mostrarTelaLogin();
-                }
-            });
-        } else {
+
+        if (!window.auth) {
             console.error('Firebase Auth não disponível');
+            return;
         }
+
+        window.auth.onAuthStateChanged(async (user) => {
+            if (cadastrando) return; // handleSignup assume o controle
+
+            if (!user) {
+                usuarioAtual = null;
+                Database.encerrar();
+                mostrarTelaLogin();
+                return;
+            }
+
+            try {
+                const ref = window.db.collection('users').doc(user.uid);
+                const snap = await ref.get();
+                let perfil = snap.exists ? snap.data() : null;
+
+                if (!perfil) {
+                    // Conta sem perfil (ex.: login com Google pela primeira vez): cria como professor
+                    perfil = {
+                        uid: user.uid,
+                        nome: user.displayName || (user.email || 'usuario').split('@')[0],
+                        email: user.email || '',
+                        perfil: 'professor',
+                        criadoEm: new Date().toISOString()
+                    };
+                    await ref.set(perfil);
+                }
+                entrarSistema(perfil);
+            } catch (error) {
+                console.error('Erro ao buscar perfil:', error);
+                mostrarMensagem('Não foi possível carregar seu perfil. Verifique a conexão e tente de novo.', 'erro');
+                mostrarTelaLogin();
+            }
+        });
     }
-    
+
     function setupEventListeners() {
-        const loginPass = document.getElementById('login-pass');
-        if (loginPass) {
-            loginPass.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') handleLogin();
-            });
-        }
-        
-        const regPass = document.getElementById('reg-pass');
-        if (regPass) {
-            regPass.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') handleSignup();
-            });
-        }
+        [['login-pass', handleLogin], ['reg-pass', handleSignup]].forEach(([id, fn]) => {
+            const el = document.getElementById(id);
+            if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') fn(); });
+        });
     }
-    
+
     // ===== LOGIN =====
+    function mensagemDeErro(error, padrao) {
+        const mapa = {
+            'auth/invalid-credential': 'E-mail ou senha incorretos!',
+            'auth/invalid-login-credentials': 'E-mail ou senha incorretos!',
+            'auth/user-not-found': 'E-mail ou senha incorretos!',
+            'auth/wrong-password': 'E-mail ou senha incorretos!',
+            'auth/invalid-email': 'E-mail inválido!',
+            'auth/user-disabled': 'Esta conta foi desativada.',
+            'auth/too-many-requests': 'Muitas tentativas. Aguarde alguns minutos e tente de novo.',
+            'auth/network-request-failed': 'Sem conexão com a internet.',
+            'auth/email-already-in-use': 'Este e-mail já está cadastrado!',
+            'auth/weak-password': 'A senha deve ter pelo menos 6 caracteres!',
+            'auth/operation-not-allowed': 'Este método de login não está habilitado no Firebase.',
+            'auth/unauthorized-domain': 'Este domínio não está autorizado no Firebase.'
+        };
+        return mapa[error && error.code] || padrao;
+    }
+
     async function handleLogin() {
         const email = document.getElementById('login-email')?.value.trim();
-        const senha = document.getElementById('login-pass')?.value.trim();
-        
+        const senha = document.getElementById('login-pass')?.value; // senha não deve ser "trimada"
+        const lembrar = document.getElementById('remember-me')?.checked;
+
         if (!email || !senha) {
             mostrarMensagem('Preencha todos os campos!', 'erro');
             return;
         }
-        
+
         try {
-            const userCredential = await window.auth.signInWithEmailAndPassword(email, senha);
-            console.log('Login bem-sucedido:', userCredential.user.email);
-            
-            // Buscar dados do usuário no Firestore
-            const userDoc = await window.db.collection('users').doc(userCredential.user.uid).get();
-            const userData = userDoc.data();
-            
-            if (userData && userData.perfil === 'professor' && typeof Database !== 'undefined') {
-                Database.adicionarProfessorPorLogin(userData.nome);
-            }
-            
+            // "Lembrar-me": sessão permanente; desmarcado: some ao fechar o navegador
+            const P = firebase.auth.Auth.Persistence;
+            await window.auth.setPersistence(lembrar ? P.LOCAL : P.SESSION);
+            await window.auth.signInWithEmailAndPassword(email, senha);
+            // O restante acontece em onAuthStateChanged
         } catch (error) {
             console.error('Erro no login:', error);
-            let mensagem = 'Erro ao fazer login!';
-            if (error.code === 'auth/user-not-found') {
-                mensagem = 'Usuário não encontrado!';
-            } else if (error.code === 'auth/wrong-password') {
-                mensagem = 'Senha incorreta!';
-            } else if (error.code === 'auth/invalid-email') {
-                mensagem = 'E-mail inválido!';
-            }
-            mostrarMensagem(mensagem, 'erro');
+            mostrarMensagem(mensagemDeErro(error, 'Erro ao fazer login!'), 'erro');
         }
     }
-    
-    // ===== CADASTRO =====
-    async function handleSignup() {
-        const nome = document.getElementById('reg-nome')?.value.trim();
-        const email = document.getElementById('reg-email')?.value.trim();
-        const senha = document.getElementById('reg-pass')?.value.trim();
-        const perfil = document.getElementById('reg-perfil')?.value;
-        
-        if (!validarCamposCadastro(nome, email, senha)) {
+
+    async function handleGoogleLogin() {
+        try {
+            await window.auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+        } catch (error) {
+            if (error.code === 'auth/popup-closed-by-user' || error.code === 'auth/cancelled-popup-request') return;
+            console.error('Erro no login com Google:', error);
+            mostrarMensagem(mensagemDeErro(error, 'Não foi possível entrar com o Google.'), 'erro');
+        }
+    }
+
+    async function handleForgotPassword() {
+        const email = document.getElementById('login-email')?.value.trim();
+        if (!email) {
+            mostrarMensagem('Digite seu e-mail no campo acima e clique novamente em "Esqueceu a senha?".', 'info');
             return;
         }
-        
         try {
-            // Criar usuário no Firebase Auth
-            const userCredential = await window.auth.createUserWithEmailAndPassword(email, senha);
-            const user = userCredential.user;
-            
-            // Salvar perfil no Firestore
-            await window.db.collection('users').doc(user.uid).set({
-                uid: user.uid,
-                nome: nome,
-                email: email,
-                perfil: perfil,
-                criadoEm: new Date().toISOString(),
-                ultimoAcesso: null
-            });
-            
-            console.log('Usuário criado com sucesso:', email);
-            mostrarMensagem('Conta criada com sucesso!', 'sucesso');
-            
-            // Limpar formulário
-            setTimeout(() => {
-                if (typeof UI !== 'undefined') {
-                    UI.toggleAuth('login');
-                }
-                limparCamposCadastro();
-            }, 1500);
-            
+            await window.auth.sendPasswordResetEmail(email);
+            mostrarMensagem('Enviamos um link de redefinição para o seu e-mail.', 'sucesso');
         } catch (error) {
-            console.error('Erro no cadastro:', error);
-            let mensagem = 'Erro ao criar conta!';
-            if (error.code === 'auth/email-already-in-use') {
-                mensagem = 'Este e-mail já está cadastrado!';
-            } else if (error.code === 'auth/weak-password') {
-                mensagem = 'A senha deve ter pelo menos 6 caracteres!';
-            }
-            mostrarMensagem(mensagem, 'erro');
+            mostrarMensagem(mensagemDeErro(error, 'Não foi possível enviar o e-mail de redefinição.'), 'erro');
         }
     }
-    
+
+    // ===== CADASTRO (sempre como professor) =====
+    async function handleSignup() {
+        const nome = (document.getElementById('reg-nome')?.value || '').replace(/\s+/g, ' ').trim();
+        const email = document.getElementById('reg-email')?.value.trim();
+        const senha = document.getElementById('reg-pass')?.value;
+
+        if (!validarCamposCadastro(nome, email, senha)) return;
+
+        cadastrando = true;
+        try {
+            const cred = await window.auth.createUserWithEmailAndPassword(email, senha);
+            const perfil = {
+                uid: cred.user.uid,
+                nome,
+                email,
+                perfil: 'professor',
+                criadoEm: new Date().toISOString()
+            };
+            await window.db.collection('users').doc(cred.user.uid).set(perfil);
+            cadastrando = false;
+            limparCamposCadastro();
+            mostrarMensagem('Conta criada com sucesso!', 'sucesso');
+            entrarSistema(perfil); // já está logado, entra direto
+        } catch (error) {
+            cadastrando = false;
+            console.error('Erro no cadastro:', error);
+            mostrarMensagem(mensagemDeErro(error, 'Erro ao criar conta!'), 'erro');
+        }
+    }
+
     // ===== LOGOUT =====
     async function logout() {
         try {
+            Database.encerrar();
             await window.auth.signOut();
-            console.log('Logout realizado');
-            // Limpar dados de sessão antigos
-            localStorage.removeItem('portal_sessao');
-            localStorage.removeItem('portal_usuarios');
             window.location.reload();
         } catch (error) {
             console.error('Erro no logout:', error);
         }
     }
-    
-    // ===== UTILITÁRIOS =====
+
+    // ===== INTERFACE =====
     function mostrarTelaLogin() {
-        const authScreen = document.getElementById('auth-screen');
-        const appContent = document.getElementById('app-content');
-        const sysHeader = document.getElementById('sys-header');
-        
-        if (authScreen) authScreen.classList.add('active');
-        if (appContent) appContent.style.display = 'none';
-        if (sysHeader) sysHeader.style.display = 'none';
+        document.getElementById('auth-screen')?.classList.add('active');
+        const app = document.getElementById('app-content');
+        const header = document.getElementById('sys-header');
+        if (app) app.style.display = 'none';
+        if (header) header.style.display = 'none';
     }
-    
+
     function entrarSistema(usuario) {
-        const authScreen = document.getElementById('auth-screen');
-        const appContent = document.getElementById('app-content');
-        const sysHeader = document.getElementById('sys-header');
-        
-        if (authScreen) authScreen.classList.remove('active');
-        if (appContent) appContent.style.display = 'flex';
-        if (sysHeader) sysHeader.style.display = 'flex';
-        
-        // Atualizar interface
+        usuarioAtual = usuario;
+
+        document.getElementById('auth-screen')?.classList.remove('active');
+        const app = document.getElementById('app-content');
+        const header = document.getElementById('sys-header');
+        if (app) app.style.display = 'flex';
+        if (header) header.style.display = 'flex';
+
+        const ehCoord = usuario.perfil === 'coordenador';
+        const perfilTexto = ehCoord ? 'Coordenador' : 'Professor';
+
         const userInfo = document.getElementById('user-info');
-        if (userInfo) {
-            const perfilTexto = usuario.perfil === 'coordenador' ? 'Coordenador' : 'Professor';
-            userInfo.innerText = `${perfilTexto}: ${usuario.nome}`;
-        }
-        
-        const welcomeUserName = document.getElementById('welcome-user-name');
-        if (welcomeUserName) {
-            welcomeUserName.textContent = usuario.nome;
-        }
-        
+        if (userInfo) userInfo.textContent = `${perfilTexto}: ${usuario.nome}`;
+
+        const nomeBoasVindas = document.getElementById('welcome-user-name');
+        if (nomeBoasVindas) nomeBoasVindas.textContent = usuario.nome;
+
+        const badge = document.getElementById('painel-badge');
+        if (badge) badge.textContent = ehCoord ? 'PAINEL ADMINISTRATIVO' : 'PAINEL DO PROFESSOR';
+        const sessao = document.getElementById('session-role');
+        if (sessao) sessao.textContent = `Sessão ativa: ${perfilTexto}`;
+
         document.body.setAttribute('data-perfil', usuario.perfil);
         aplicarPermissoes(usuario.perfil);
-        
-        if (typeof Navigation !== 'undefined') {
-            Navigation.showSection('menu');
-        }
-        
-        if (typeof window.atualizarInfoRapida === 'function') {
-            setTimeout(() => window.atualizarInfoRapida(), 100);
-        }
+
+        // Começa a ler os dados do Firestore (só depois de logado)
+        Database.iniciar(usuario);
+        Database.registrarProfessorLogado(usuario);
+
+        // Recria os calendários agora que o perfil é conhecido (menu de clique direito do coordenador)
+        if (typeof Calendar !== 'undefined') Calendar.generateAll();
+
+        if (typeof Navigation !== 'undefined') Navigation.showSection('menu');
+
+        if (ehCoord) oferecerMigracao();
     }
-    
+
+    // Se este navegador ainda tem dados das versões antigas, oferece enviá-los ao sistema online
+    function oferecerMigracao() {
+        const resumo = Database.temDadosLocais();
+        if (!resumo) return;
+
+        const linhas = [
+            resumo.professores && `${resumo.professores} professor(es)`,
+            resumo.turmas && `${resumo.turmas} turma(s)`,
+            resumo.reservas && `${resumo.reservas} reserva(s) de laboratório`,
+            resumo.marcacoes && `${resumo.marcacoes} feriado(s)/evento(s)`,
+            resumo.periodos && `${resumo.periodos} período(s) letivo(s)`,
+            resumo.monitoria && `${resumo.monitoria} escala(s) de monitoria`
+        ].filter(Boolean).map(t => `<li>${t}</li>`).join('');
+
+        const aviso = resumo.descartados
+            ? `<p style="margin-top:8px;font-size:.85em;">Obs.: ${resumo.descartados} escala(s) antiga(s) de monitoria não tinham data e não podem ser migradas.</p>`
+            : '';
+
+        UI.showConfirmModal(
+            'Dados salvos só neste computador',
+            `<p>Encontramos dados gravados apenas neste navegador (versão antiga do sistema):</p>` +
+            `<ul style="margin:8px 0 8px 18px;">${linhas}</ul>${aviso}` +
+            `<p>Deseja enviá-los para o sistema online, para que todos vejam? ` +
+            `Itens no mesmo horário/dia serão sobrescritos. Depois do envio os dados locais são apagados.</p>`,
+            async () => {
+                const r = await Database.migrarDadosLocais();
+                if (r.sucesso) UI.showNotification('Dados enviados para o sistema online!', 'sucesso');
+            },
+            'Enviar agora'
+        );
+    }
+
     function aplicarPermissoes(perfil) {
-        const elementosAdmin = document.querySelectorAll('.coordenador-only');
-        const isCoordenador = (perfil === 'coordenador');
-        
-        elementosAdmin.forEach(el => {
-            el.style.display = isCoordenador ? 'block' : 'none';
-        });
-        
-        const cardsCoordenador = document.querySelectorAll('.dashboard-card.coordenador-only');
-        cardsCoordenador.forEach(card => {
-            card.style.display = isCoordenador ? 'block' : 'none';
+        const ehCoord = perfil === 'coordenador';
+        document.querySelectorAll('.coordenador-only').forEach(el => {
+            el.style.display = ehCoord ? '' : 'none';
         });
     }
-    
+
     function validarCamposCadastro(nome, email, senha) {
         if (!nome || !email || !senha) {
             mostrarMensagem('Preencha todos os campos!', 'erro');
@@ -228,58 +264,44 @@ const Auth = (function() {
             mostrarMensagem('A senha deve ter no mínimo 6 caracteres!', 'erro');
             return false;
         }
-        if (!email.includes('@') || !email.includes('.')) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             mostrarMensagem('Digite um e-mail válido!', 'erro');
             return false;
         }
         return true;
     }
-    
+
     function limparCamposCadastro() {
-        const nome = document.getElementById('reg-nome');
-        const email = document.getElementById('reg-email');
-        const senha = document.getElementById('reg-pass');
-        const perfil = document.getElementById('reg-perfil');
-        
-        if (nome) nome.value = '';
-        if (email) email.value = '';
-        if (senha) senha.value = '';
-        if (perfil) perfil.value = 'professor';
+        ['reg-nome', 'reg-email', 'reg-pass'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
     }
-    
+
     function mostrarMensagem(texto, tipo) {
-        if (typeof UI !== 'undefined') {
-            UI.showNotification(texto, tipo);
-        } else {
-            alert(texto);
-        }
+        if (typeof UI !== 'undefined') UI.showNotification(texto, tipo);
+        else alert(texto);
     }
-    
-    function getUsuarioAtual() {
-        return window.auth?.currentUser;
-    }
-    
-    async function isCoordenador() {
-        const user = window.auth?.currentUser;
-        if (!user) return false;
-        
-        try {
-            const userDoc = await window.db.collection('users').doc(user.uid).get();
-            return userDoc.data()?.perfil === 'coordenador';
-        } catch {
-            return false;
-        }
-    }
-    
-    // API Pública
+
+    // ===== CONSULTAS =====
+    function getUsuario() { return usuarioAtual; }
+    function getUsuarioAtual() { return window.auth?.currentUser; }
+    function ehCoordenador() { return !!usuarioAtual && usuarioAtual.perfil === 'coordenador'; }
+
     return {
         init,
         handleLogin,
+        handleGoogleLogin,
+        handleForgotPassword,
         handleSignup,
         logout,
+        getUsuario,
         getUsuarioAtual,
-        isCoordenador,
-        isProfessor: async () => !(await isCoordenador()),
+        ehCoordenador,
+        isCoordenador: async () => ehCoordenador(),
+        isProfessor: async () => !!usuarioAtual && usuarioAtual.perfil === 'professor',
         aplicarPermissoes
     };
 })();
+
+window.Auth = Auth;

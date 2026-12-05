@@ -2788,3 +2788,7 @@ tr:hover td {
     background: var(--success);
     width: 100%;
 }
+/* Dia de hoje no calendário (v4.0) */
+.calendar-day.today:not(.selected):not(.empty) {
+    box-shadow: inset 0 0 0 2px #0b7a46;
+}

@@ -1,11 +1,12 @@
 // ============================================
-// PERIODOS.JS - Gestão de Períodos Letivos
-// Versão Corrigida - Controles de Período Funcionando
+// PERIODOS.JS - Gestão de Períodos Letivos (dados no Firestore)
+// Correções: datas em horário local (segunda-feira não vira domingo),
+// vários períodos ativos ao mesmo tempo, seletor de ano preenchido.
 // ============================================
 
 const Periodos = (function() {
-    const STORAGE_KEY = 'periodosLetivos';
-    
+    const esc = Utils.escapar;
+
     const DIAS_SEMANA = [
         { id: 1, nome: 'Segunda', abreviado: 'SEG' },
         { id: 2, nome: 'Terça', abreviado: 'TER' },
@@ -22,44 +23,26 @@ const Periodos = (function() {
 
     // ===== INICIALIZAÇÃO =====
     function init() {
-        if (!localStorage.getItem(STORAGE_KEY)) {
-            const configPadrao = {
-                periodos: [],
-                metadata: {
-                    criadoEm: new Date().toISOString(),
-                    versao: '2.0'
-                }
-            };
-            salvarPeriodos(configPadrao);
+        popularControles();
+    }
+
+    // O select de ano do "Controle de Visualização" estava vazio (a função que
+    // o preenchia nunca existiu), então o botão Aplicar sempre dava erro.
+    function popularControles() {
+        const mes = document.getElementById('controle-mes');
+        const ano = document.getElementById('controle-ano');
+        if (!mes || !ano) return;
+
+        const hoje = new Date();
+        if (ano.options.length === 0) {
+            for (let a = hoje.getFullYear() - 2; a <= hoje.getFullYear() + 4; a++) ano.add(new Option(a, a));
         }
-        
-        // Inicializar controles de mês/ano com valores atuais
-        setTimeout(() => {
-            inicializarControles();
-        }, 200);
+        mes.value = hoje.getMonth();
+        ano.value = hoje.getFullYear();
     }
 
-    function inicializarControles() {
-        const controleMes = document.getElementById('controle-mes');
-        const controleAno = document.getElementById('controle-ano');
-        
-        if (controleMes && controleAno) {
-            const hoje = new Date();
-            controleMes.value = hoje.getMonth();
-            controleAno.value = hoje.getFullYear();
-        }
-    }
-
-    function carregarPeriodos() {
-        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { periodos: [] };
-    }
-
-    function salvarPeriodos(config) {
-        config.metadata = {
-            ...config.metadata,
-            ultimaAtualizacao: new Date().toISOString()
-        };
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+    function getPeriodos() {
+        return Database.getPeriodos();
     }
 
     // ===== RENDERIZAÇÃO =====
@@ -67,504 +50,310 @@ const Periodos = (function() {
         const container = document.getElementById('periodos-container');
         if (!container) return;
 
-        const config = carregarPeriodos();
-        
-        if (config.periodos.length === 0) {
+        const periodos = getPeriodos();
+        if (periodos.length === 0) {
             container.innerHTML = `
                 <div class="empty-state">
                     <span class="empty-icon">📅</span>
                     <p>Nenhum período letivo cadastrado</p>
                     <p class="empty-hint">Clique em "Novo Período" para começar</p>
-                </div>
-            `;
-        } else {
-            let html = '';
-            
-            const periodosOrdenados = [...config.periodos].sort((a, b) => 
-                new Date(a.dataInicio) - new Date(b.dataInicio)
-            );
-            
-            periodosOrdenados.forEach(periodo => {
-                const diasTexto = periodo.diasSemana.map(d => {
-                    const dia = DIAS_SEMANA.find(dia => dia.id === d);
-                    return dia ? dia.abreviado : '';
-                }).join(', ');
-                
-                html += `
-                    <div class="periodo-card ${periodo.ativo ? 'ativo' : 'inativo'}">
-                        <div class="periodo-header">
-                            <div class="periodo-titulo">
-                                <h4>${periodo.nome}</h4>
-                                <span class="periodo-tipo-badge">${periodo.tipo || 'Personalizado'}</span>
-                            </div>
-                            <span class="periodo-status">${periodo.ativo ? '✅ Ativo' : '⏸️ Inativo'}</span>
-                        </div>
-                        
-                        <div class="periodo-datas">
-                            <span>📅 ${formatarData(periodo.dataInicio)} - ${formatarData(periodo.dataFim)}</span>
-                        </div>
-                        
-                        <div class="periodo-dias">
-                            <span class="periodo-dias-label">Dias com aula:</span>
-                            <span class="periodo-dias-valor">${diasTexto}</span>
-                        </div>
-                        
-                        ${periodo.observacoes ? `
-                            <div class="periodo-obs">
-                                <small>📝 ${periodo.observacoes}</small>
-                            </div>
-                        ` : ''}
-                        
-                        <div class="periodo-acoes">
-                            <button class="btn-small ${periodo.ativo ? 'btn-desativar' : 'btn-ativar'}" 
-                                    onclick="Periodos.ativarPeriodo('${periodo.id}')">
-                                ${periodo.ativo ? '🔴 Desativar' : '🟢 Ativar'}
-                            </button>
-                            <button class="btn-small btn-duplicar" onclick="Periodos.duplicarPeriodo('${periodo.id}')">
-                                📋 Duplicar
-                            </button>
-                            <button class="btn-small btn-excluir" onclick="Periodos.excluirPeriodo('${periodo.id}')">
-                                🗑️ Excluir
-                            </button>
-                        </div>
-                    </div>
-                `;
-            });
-            
-            container.innerHTML = html;
+                </div>`;
+            return;
         }
+
+        container.innerHTML = periodos.map(p => {
+            const dias = (p.diasSemana || []).map(d => (DIAS_SEMANA.find(x => x.id === d) || {}).abreviado || '').join(', ');
+            const id = esc(p.id);
+            return `
+                <div class="periodo-card ${p.ativo ? 'ativo' : 'inativo'}">
+                    <div class="periodo-header">
+                        <div class="periodo-titulo">
+                            <h4>${esc(p.nome)}</h4>
+                            <span class="periodo-tipo-badge">${esc(p.tipo || 'Personalizado')}</span>
+                        </div>
+                        <span class="periodo-status">${p.ativo ? '✅ Ativo' : '⏸️ Inativo'}</span>
+                    </div>
+                    <div class="periodo-datas"><span>📅 ${Utils.formatarData(p.dataInicio)} - ${Utils.formatarData(p.dataFim)}</span></div>
+                    <div class="periodo-dias">
+                        <span class="periodo-dias-label">Dias com aula:</span>
+                        <span class="periodo-dias-valor">${dias}</span>
+                    </div>
+                    ${p.observacoes ? `<div class="periodo-obs"><small>📝 ${esc(p.observacoes)}</small></div>` : ''}
+                    <div class="periodo-acoes">
+                        <button class="btn-small ${p.ativo ? 'btn-desativar' : 'btn-ativar'}" data-periodo-acao="ativar" data-id="${id}">
+                            ${p.ativo ? '🔴 Desativar' : '🟢 Ativar'}
+                        </button>
+                        <button class="btn-small btn-duplicar" data-periodo-acao="duplicar" data-id="${id}">📋 Duplicar</button>
+                        <button class="btn-small btn-excluir" data-periodo-acao="excluir" data-id="${id}">🗑️ Excluir</button>
+                    </div>
+                </div>`;
+        }).join('');
     }
+
+    document.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-periodo-acao]');
+        if (!btn) return;
+        const { periodoAcao, id } = btn.dataset;
+        if (periodoAcao === 'ativar') ativarPeriodo(id);
+        else if (periodoAcao === 'duplicar') duplicarPeriodo(id);
+        else if (periodoAcao === 'excluir') excluirPeriodo(id);
+    });
 
     // ===== CONTROLES DE MÊS/ANO =====
     function aplicarMesAno() {
         const mes = document.getElementById('controle-mes')?.value;
         const ano = document.getElementById('controle-ano')?.value;
-        
-        if (mes && ano && typeof Calendar !== 'undefined') {
-            const reservaMonth = document.getElementById('reserva-month');
-            const reservaYear = document.getElementById('reserva-year');
-            const monitoriaMonth = document.getElementById('monitoria-month');
-            const monitoriaYear = document.getElementById('monitoria-year');
-            
-            if (reservaMonth) reservaMonth.value = mes;
-            if (reservaYear) reservaYear.value = ano;
-            if (monitoriaMonth) monitoriaMonth.value = mes;
-            if (monitoriaYear) monitoriaYear.value = ano;
-            
-            Calendar.generateAll();
-            
-            if (typeof UI !== 'undefined') {
-                UI.showNotification(`Visualização alterada para ${MESES[mes]} ${ano}`, 'sucesso');
-            }
-        } else {
-            if (typeof UI !== 'undefined') {
-                UI.showNotification('Erro ao aplicar mês/ano', 'erro');
-            }
+
+        if (mes === '' || mes == null || !ano) {
+            UI.showNotification('Escolha o mês e o ano!', 'erro');
+            return;
         }
+        Calendar.setMonth(mes);
+        Calendar.setYear(ano);
+        UI.showNotification(`Visualização alterada para ${MESES[mes]} ${ano}`, 'sucesso');
     }
 
     // ===== MODAIS =====
-    function mostrarModalNovoPeriodo() {
+    const gradeDias = () => DIAS_SEMANA.map(d => `
+        <label class="dia-checkbox">
+            <input type="checkbox" value="${d.id}" ${d.id <= 5 ? 'checked' : ''}> ${d.nome}
+        </label>`).join('');
+
+    function abrirModal(html) {
         const modal = document.createElement('div');
         modal.className = 'modal-overlay';
-        modal.innerHTML = `
-            <div class="modal-box periodo-modal">
-                <h3>➕ Novo Período Letivo</h3>
-                
-                <div class="form-group">
-                    <label>Nome do Período</label>
-                    <input type="text" id="periodo-nome" placeholder="Ex: 1º Semestre 2024">
-                </div>
-                
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Data Início</label>
-                        <input type="date" id="periodo-inicio">
-                    </div>
-                    <div class="form-group">
-                        <label>Data Fim</label>
-                        <input type="date" id="periodo-fim">
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Dias da Semana (com aula)</label>
-                    <div class="dias-semana-grid">
-                        ${DIAS_SEMANA.map(d => `
-                            <label class="dia-checkbox">
-                                <input type="checkbox" value="${d.id}" checked> ${d.nome}
-                            </label>
-                        `).join('')}
-                    </div>
-                </div>
-                
-                <div class="form-group">
-                    <label>Observações (opcional)</label>
-                    <input type="text" id="periodo-obs" placeholder="Ex: Semestre com feriados">
-                </div>
-                
-                <div class="modal-footer">
-                    <button class="btn-secondary" onclick="Periodos.fecharModal(this)">Cancelar</button>
-                    <button class="btn-primary" onclick="Periodos.salvarNovoPeriodo()">Salvar Período</button>
-                </div>
-            </div>
-        `;
+        modal.innerHTML = `<div class="modal-box periodo-modal">${html}</div>`;
         document.body.appendChild(modal);
+        return modal;
+    }
+
+    function mostrarModalNovoPeriodo() {
+        abrirModal(`
+            <h3>➕ Novo Período Letivo</h3>
+            <div class="form-group">
+                <label>Nome do Período</label>
+                <input type="text" id="periodo-nome" placeholder="Ex: 1º Semestre ${new Date().getFullYear()}">
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Data Início</label><input type="date" id="periodo-inicio"></div>
+                <div class="form-group"><label>Data Fim</label><input type="date" id="periodo-fim"></div>
+            </div>
+            <div class="form-group">
+                <label>Dias da Semana (com aula)</label>
+                <div class="dias-semana-grid">${gradeDias()}</div>
+            </div>
+            <div class="form-group">
+                <label>Observações (opcional)</label>
+                <input type="text" id="periodo-obs" placeholder="Ex: Semestre com feriados">
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="Periodos.fecharModal(this)">Cancelar</button>
+                <button class="btn-primary" onclick="Periodos.salvarNovoPeriodo(this)">Salvar Período</button>
+            </div>`);
     }
 
     function mostrarModalSemestre() {
-        const modal = document.createElement('div');
-        modal.className = 'modal-overlay';
-        modal.innerHTML = `
-            <div class="modal-box periodo-modal">
-                <h3>📆 Adicionar Semestre</h3>
-                
-                <div class="form-group">
-                    <label>Selecione o Semestre</label>
-                    <select id="semestre-select">
-                        <option value="1">1º Semestre (Fev - Jun)</option>
-                        <option value="2">2º Semestre (Jul - Nov)</option>
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Ano</label>
-                    <input type="number" id="semestre-ano" value="2026" min="2020" max="2030">
-                </div>
-                
-                <div class="form-group">
-                    <label>Dias da Semana (com aula)</label>
-                    <div class="dias-semana-grid">
-                        ${DIAS_SEMANA.map(d => `
-                            <label class="dia-checkbox">
-                                <input type="checkbox" value="${d.id}" checked> ${d.nome}
-                            </label>
-                        `).join('')}
-                    </div>
-                </div>
-                
-                <div class="modal-footer">
-                    <button class="btn-secondary" onclick="Periodos.fecharModal(this)">Cancelar</button>
-                    <button class="btn-primary" onclick="Periodos.salvarSemestre()">Adicionar Semestre</button>
-                </div>
+        const ano = new Date().getFullYear();
+        abrirModal(`
+            <h3>📆 Adicionar Semestre</h3>
+            <div class="form-group">
+                <label>Selecione o Semestre</label>
+                <select id="semestre-select">
+                    <option value="1">1º Semestre (Fev - Jun)</option>
+                    <option value="2">2º Semestre (Jul - Nov)</option>
+                </select>
             </div>
-        `;
-        document.body.appendChild(modal);
+            <div class="form-group">
+                <label>Ano</label>
+                <input type="number" id="semestre-ano" value="${ano}" min="2020" max="2040">
+            </div>
+            <div class="form-group">
+                <label>Dias da Semana (com aula)</label>
+                <div class="dias-semana-grid">${gradeDias()}</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="Periodos.fecharModal(this)">Cancelar</button>
+                <button class="btn-primary" onclick="Periodos.salvarSemestre(this)">Adicionar Semestre</button>
+            </div>`);
     }
 
     function mostrarModalMesCompleto() {
-        const modal = document.createElement('div');
-        modal.className = 'modal-overlay';
-        modal.innerHTML = `
-            <div class="modal-box periodo-modal">
-                <h3>📅 Adicionar Mês Inteiro</h3>
-                
-                <div class="form-group">
-                    <label>Selecione o Mês</label>
-                    <select id="mes-select">
-                        ${MESES.map((mes, index) => `<option value="${index}">${mes}</option>`).join('')}
-                    </select>
-                </div>
-                
-                <div class="form-group">
-                    <label>Ano</label>
-                    <input type="number" id="mes-ano" value="2026" min="2020" max="2030">
-                </div>
-                
-                <div class="form-group">
-                    <label>Dias da Semana (com aula)</label>
-                    <div class="dias-semana-grid">
-                        ${DIAS_SEMANA.map(d => `
-                            <label class="dia-checkbox">
-                                <input type="checkbox" value="${d.id}" checked> ${d.nome}
-                            </label>
-                        `).join('')}
-                    </div>
-                </div>
-                
-                <div class="modal-footer">
-                    <button class="btn-secondary" onclick="Periodos.fecharModal(this)">Cancelar</button>
-                    <button class="btn-primary" onclick="Periodos.salvarMesCompleto()">Adicionar Mês</button>
-                </div>
+        const hoje = new Date();
+        abrirModal(`
+            <h3>📅 Adicionar Mês Inteiro</h3>
+            <div class="form-group">
+                <label>Selecione o Mês</label>
+                <select id="mes-select">
+                    ${MESES.map((m, i) => `<option value="${i}" ${i === hoje.getMonth() ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
             </div>
-        `;
-        document.body.appendChild(modal);
+            <div class="form-group">
+                <label>Ano</label>
+                <input type="number" id="mes-ano" value="${hoje.getFullYear()}" min="2020" max="2040">
+            </div>
+            <div class="form-group">
+                <label>Dias da Semana (com aula)</label>
+                <div class="dias-semana-grid">${gradeDias()}</div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" onclick="Periodos.fecharModal(this)">Cancelar</button>
+                <button class="btn-primary" onclick="Periodos.salvarMesCompleto(this)">Adicionar Mês</button>
+            </div>`);
     }
 
-    // ===== SALVAR PERÍODOS =====
-    function salvarNovoPeriodo() {
-        const nome = document.getElementById('periodo-nome')?.value;
-        const dataInicio = document.getElementById('periodo-inicio')?.value;
-        const dataFim = document.getElementById('periodo-fim')?.value;
-        const obs = document.getElementById('periodo-obs')?.value;
-        
-        const dias = [];
-        document.querySelectorAll('.dias-semana-grid input:checked').forEach(cb => {
-            dias.push(parseInt(cb.value));
-        });
+    // ===== SALVAR =====
+    function diasMarcados(modal) {
+        return [...modal.querySelectorAll('.dias-semana-grid input:checked')].map(cb => parseInt(cb.value, 10));
+    }
 
-        if (!nome || !dataInicio || !dataFim || dias.length === 0) {
-            if (typeof UI !== 'undefined') {
-                UI.showNotification('Preencha todos os campos obrigatórios!', 'erro');
-            }
-            return;
-        }
+    function novoId() {
+        return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    }
 
-        if (new Date(dataInicio) > new Date(dataFim)) {
-            if (typeof UI !== 'undefined') {
-                UI.showNotification('Data de início não pode ser maior que data fim!', 'erro');
-            }
-            return;
-        }
+    // O primeiro período criado já nasce ativo; os demais, inativos
+    function nascerAtivo() {
+        return !getPeriodos().some(p => p.ativo);
+    }
 
-        const config = carregarPeriodos();
-        const novoPeriodo = {
-            id: Date.now().toString(),
-            nome: nome,
-            tipo: 'Personalizado',
-            dataInicio: dataInicio,
-            dataFim: dataFim,
-            diasSemana: dias,
-            observacoes: obs || '',
-            ativo: config.periodos.length === 0,
-            criadoEm: new Date().toISOString()
-        };
-
-        config.periodos.push(novoPeriodo);
-        salvarPeriodos(config);
-        
-        fecharModal(document.querySelector('.modal-footer .btn-secondary'));
-        renderizarInterface();
-        
-        if (typeof Calendar !== 'undefined') {
-            Calendar.generateAll();
-        }
-        
-        if (typeof UI !== 'undefined') {
-            UI.showNotification('Período letivo criado com sucesso!', 'sucesso');
+    async function gravarNovo(btn, periodo) {
+        const r = await Database.salvarPeriodo(periodo);
+        if (r.sucesso) {
+            fecharModal(btn);
+            UI.showNotification(`${periodo.nome} adicionado com sucesso!`, 'sucesso');
         }
     }
 
-    function salvarSemestre() {
-        const semestre = document.getElementById('semestre-select')?.value;
-        const ano = document.getElementById('semestre-ano')?.value;
-        
-        const dias = [];
-        document.querySelectorAll('.dias-semana-grid input:checked').forEach(cb => {
-            dias.push(parseInt(cb.value));
-        });
+    function salvarNovoPeriodo(btn) {
+        const modal = btn.closest('.modal-overlay');
+        const nome = Utils.limparNome(modal.querySelector('#periodo-nome').value);
+        const inicio = modal.querySelector('#periodo-inicio').value;
+        const fim = modal.querySelector('#periodo-fim').value;
+        const obs = Utils.limparNome(modal.querySelector('#periodo-obs').value);
+        const dias = diasMarcados(modal);
 
-        if (!ano || dias.length === 0) return;
-
-        let dataInicio, dataFim, nome;
-        
-        if (semestre === '1') {
-            dataInicio = `${ano}-02-01`;
-            dataFim = `${ano}-06-30`;
-            nome = `1º Semestre ${ano}`;
-        } else {
-            dataInicio = `${ano}-07-01`;
-            dataFim = `${ano}-11-30`;
-            nome = `2º Semestre ${ano}`;
+        if (!nome || !inicio || !fim || dias.length === 0) {
+            UI.showNotification('Preencha todos os campos obrigatórios!', 'erro');
+            return;
         }
+        if (inicio > fim) { // datas ISO comparam corretamente como texto
+            UI.showNotification('Data de início não pode ser maior que data fim!', 'erro');
+            return;
+        }
+        gravarNovo(btn, {
+            id: novoId(), nome, tipo: 'Personalizado', dataInicio: inicio, dataFim: fim,
+            diasSemana: dias, observacoes: obs, ativo: nascerAtivo(), criadoEm: new Date().toISOString()
+        });
+    }
 
-        const config = carregarPeriodos();
-        const novoPeriodo = {
-            id: Date.now().toString(),
-            nome: nome,
+    function salvarSemestre(btn) {
+        const modal = btn.closest('.modal-overlay');
+        const semestre = modal.querySelector('#semestre-select').value;
+        const ano = parseInt(modal.querySelector('#semestre-ano').value, 10);
+        const dias = diasMarcados(modal);
+
+        if (!ano || dias.length === 0) {
+            UI.showNotification('Informe o ano e ao menos um dia da semana!', 'erro');
+            return;
+        }
+        const primeiro = semestre === '1';
+        gravarNovo(btn, {
+            id: novoId(),
+            nome: `${primeiro ? '1º' : '2º'} Semestre ${ano}`,
             tipo: 'Semestre',
-            dataInicio: dataInicio,
-            dataFim: dataFim,
-            diasSemana: dias,
-            observacoes: `Semestre letivo ${ano}`,
-            ativo: config.periodos.length === 0,
-            criadoEm: new Date().toISOString()
-        };
-
-        config.periodos.push(novoPeriodo);
-        salvarPeriodos(config);
-        
-        fecharModal(document.querySelector('.modal-footer .btn-secondary'));
-        renderizarInterface();
-        
-        if (typeof Calendar !== 'undefined') {
-            Calendar.generateAll();
-        }
-        
-        if (typeof UI !== 'undefined') {
-            UI.showNotification(`${nome} adicionado com sucesso!`, 'sucesso');
-        }
-    }
-
-    function salvarMesCompleto() {
-        const mes = document.getElementById('mes-select')?.value;
-        const ano = document.getElementById('mes-ano')?.value;
-        
-        const dias = [];
-        document.querySelectorAll('.dias-semana-grid input:checked').forEach(cb => {
-            dias.push(parseInt(cb.value));
+            dataInicio: primeiro ? `${ano}-02-01` : `${ano}-07-01`,
+            dataFim: primeiro ? `${ano}-06-30` : `${ano}-11-30`,
+            diasSemana: dias, observacoes: `Semestre letivo ${ano}`,
+            ativo: nascerAtivo(), criadoEm: new Date().toISOString()
         });
+    }
 
-        if (!ano || dias.length === 0) return;
+    function salvarMesCompleto(btn) {
+        const modal = btn.closest('.modal-overlay');
+        const mes = parseInt(modal.querySelector('#mes-select').value, 10);
+        const ano = parseInt(modal.querySelector('#mes-ano').value, 10);
+        const dias = diasMarcados(modal);
 
-        const ultimoDia = new Date(ano, parseInt(mes) + 1, 0).getDate();
-        const dataInicio = `${ano}-${String(parseInt(mes) + 1).padStart(2, '0')}-01`;
-        const dataFim = `${ano}-${String(parseInt(mes) + 1).padStart(2, '0')}-${ultimoDia}`;
-        const nome = `${MESES[mes]} ${ano}`;
-
-        const config = carregarPeriodos();
-        const novoPeriodo = {
-            id: Date.now().toString(),
-            nome: nome,
+        if (!ano || dias.length === 0) {
+            UI.showNotification('Informe o ano e ao menos um dia da semana!', 'erro');
+            return;
+        }
+        const ultimoDia = new Date(ano, mes + 1, 0).getDate();
+        const mm = String(mes + 1).padStart(2, '0');
+        gravarNovo(btn, {
+            id: novoId(),
+            nome: `${MESES[mes]} ${ano}`,
             tipo: 'Mês',
-            dataInicio: dataInicio,
-            dataFim: dataFim,
-            diasSemana: dias,
-            observacoes: `Mês completo de ${MESES[mes]}`,
-            ativo: config.periodos.length === 0,
-            criadoEm: new Date().toISOString()
-        };
-
-        config.periodos.push(novoPeriodo);
-        salvarPeriodos(config);
-        
-        fecharModal(document.querySelector('.modal-footer .btn-secondary'));
-        renderizarInterface();
-        
-        if (typeof Calendar !== 'undefined') {
-            Calendar.generateAll();
-        }
-        
-        if (typeof UI !== 'undefined') {
-            UI.showNotification(`${nome} adicionado com sucesso!`, 'sucesso');
-        }
+            dataInicio: `${ano}-${mm}-01`,
+            dataFim: `${ano}-${mm}-${String(ultimoDia).padStart(2, '0')}`,
+            diasSemana: dias, observacoes: `Mês completo de ${MESES[mes]}`,
+            ativo: nascerAtivo(), criadoEm: new Date().toISOString()
+        });
     }
 
-    function duplicarPeriodo(id) {
-        const config = carregarPeriodos();
-        const periodo = config.periodos.find(p => p.id === id);
-        
-        if (!periodo) return;
-
-        const novoPeriodo = {
-            ...periodo,
-            id: Date.now().toString(),
-            nome: `${periodo.nome} (cópia)`,
-            ativo: false,
-            criadoEm: new Date().toISOString()
-        };
-
-        config.periodos.push(novoPeriodo);
-        salvarPeriodos(config);
-        renderizarInterface();
-        
-        if (typeof UI !== 'undefined') {
-            UI.showNotification('Período duplicado com sucesso!', 'sucesso');
-        }
+    async function duplicarPeriodo(id) {
+        const p = getPeriodos().find(x => x.id === id);
+        if (!p) return;
+        const r = await Database.salvarPeriodo({
+            ...p, id: novoId(), nome: `${p.nome} (cópia)`, ativo: false, criadoEm: new Date().toISOString()
+        });
+        if (r.sucesso) UI.showNotification('Período duplicado com sucesso!', 'sucesso');
     }
 
-    function ativarPeriodo(id) {
-        const config = carregarPeriodos();
-        const periodo = config.periodos.find(p => p.id === id);
-        
-        if (!periodo) return;
-
-        if (periodo.ativo) {
-            periodo.ativo = false;
-            if (typeof UI !== 'undefined') {
-                UI.showNotification(`Período "${periodo.nome}" desativado!`, 'sucesso');
-            }
-        } else {
-            config.periodos.forEach(p => p.ativo = false);
-            periodo.ativo = true;
-            if (typeof UI !== 'undefined') {
-                UI.showNotification(`Período "${periodo.nome}" ativado!`, 'sucesso');
-            }
-        }
-        
-        salvarPeriodos(config);
-        renderizarInterface();
-        
-        if (typeof Calendar !== 'undefined') {
-            Calendar.generateAll();
-        }
+    // Agora é possível manter VÁRIOS períodos ativos (ex.: os dois semestres do ano)
+    async function ativarPeriodo(id) {
+        const p = getPeriodos().find(x => x.id === id);
+        if (!p) return;
+        const r = await Database.salvarPeriodo({ ...p, ativo: !p.ativo });
+        if (r.sucesso) UI.showNotification(`Período "${p.nome}" ${p.ativo ? 'desativado' : 'ativado'}!`, 'sucesso');
     }
 
     function excluirPeriodo(id) {
-        const config = carregarPeriodos();
-        const periodo = config.periodos.find(p => p.id === id);
-        
-        if (!periodo) return;
-
-        if (typeof UI !== 'undefined') {
-            UI.showConfirmModal(
-                'Excluir Período',
-                `Tem certeza que deseja excluir o período <strong>${periodo.nome}</strong>?`,
-                () => {
-                    config.periodos = config.periodos.filter(p => p.id !== id);
-                    salvarPeriodos(config);
-                    renderizarInterface();
-                    
-                    if (typeof Calendar !== 'undefined') {
-                        Calendar.generateAll();
-                    }
-                    
-                    UI.showNotification('Período removido!', 'sucesso');
-                }
-            );
-        }
+        const p = getPeriodos().find(x => x.id === id);
+        if (!p) return;
+        UI.showConfirmModal('Excluir Período',
+            `Tem certeza que deseja excluir o período <strong>${esc(p.nome)}</strong>?`,
+            async () => {
+                const r = await Database.excluirPeriodo(id);
+                if (r.sucesso) UI.showNotification('Período removido!', 'sucesso');
+            });
     }
 
-    // ===== UTILITÁRIOS =====
+    // ===== CONSULTAS =====
+    function getPeriodosAtivos() {
+        return getPeriodos().filter(p => p.ativo);
+    }
+
+    // Compat.: primeiro período ativo
     function getPeriodoAtivo() {
-        const config = carregarPeriodos();
-        return config.periodos.find(p => p.ativo);
+        return getPeriodosAtivos()[0];
     }
 
+    // Dia letivo = dentro de ALGUM período ativo E em um dia da semana com aula.
+    // Sem nenhum período ativo, todos os dias são liberados (comportamento original).
     function isDiaLetivo(dateStr) {
-        const periodoAtivo = getPeriodoAtivo();
-        if (!periodoAtivo) return true;
-        
-        const data = new Date(dateStr);
-        const dataInicio = new Date(periodoAtivo.dataInicio);
-        const dataFim = new Date(periodoAtivo.dataFim);
-        
-        if (data < dataInicio || data > dataFim) return false;
-        
-        const diaSemana = data.getDay();
-        
-        if (diaSemana === 0) return false;
-        
-        return periodoAtivo.diasSemana.includes(diaSemana);
-    }
+        const ativos = getPeriodosAtivos();
+        if (ativos.length === 0) return true;
 
-    function formatarData(dataStr) {
-        if (!dataStr) return '';
-        const [ano, mes, dia] = dataStr.split('-');
-        return `${dia}/${mes}/${ano}`;
+        const diaSemana = Utils.lerISO(dateStr).getDay(); // local: segunda continua segunda
+        if (diaSemana === 0) return false;
+
+        return ativos.some(p =>
+            dateStr >= p.dataInicio && dateStr <= p.dataFim && (p.diasSemana || []).includes(diaSemana));
     }
 
     function fecharModal(btn) {
-        const modal = btn.closest('.modal-overlay');
-        if (modal) modal.remove();
+        btn.closest('.modal-overlay')?.remove();
     }
 
-    // API Pública
     return {
-        init,
-        isDiaLetivo,
-        getPeriodoAtivo,
+        init, popularControles,
+        isDiaLetivo, getPeriodoAtivo, getPeriodosAtivos,
         renderizarInterface,
-        mostrarModalNovoPeriodo,
-        mostrarModalSemestre,
-        mostrarModalMesCompleto,
-        salvarNovoPeriodo,
-        salvarSemestre,
-        salvarMesCompleto,
-        duplicarPeriodo,
-        ativarPeriodo,
-        excluirPeriodo,
-        aplicarMesAno,
-        fecharModal
+        mostrarModalNovoPeriodo, mostrarModalSemestre, mostrarModalMesCompleto,
+        salvarNovoPeriodo, salvarSemestre, salvarMesCompleto,
+        duplicarPeriodo, ativarPeriodo, excluirPeriodo,
+        aplicarMesAno, fecharModal
     };
 })();
+
+window.Periodos = Periodos;

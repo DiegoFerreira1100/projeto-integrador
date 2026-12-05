@@ -1,0 +1,376 @@
+/* ============================================
+   LIDER.CSS - Estilos específicos do Painel do Líder
+   Mantendo o tema verde do projeto original
+   ============================================ */
+
+.lider-theme {
+    background: var(--background, #fbf9f8);
+}
+
+/* Cards de estatísticas */
+.lider-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.stat-card {
+    background: var(--surface-container-lowest, white);
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    border: 1px solid var(--outline-variant, #e4e2e2);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    transition: all 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(111, 207, 151, 0.12);
+    border-color: var(--primary, #006d41);
+}
+
+.stat-icon {
+    font-size: 2rem;
+    width: 48px;
+    height: 48px;
+    background: rgba(111, 207, 151, 0.15);
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.stat-info {
+    flex: 1;
+}
+
+.stat-value {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+    color: var(--on-surface, #1b1c1c);
+    line-height: 1.2;
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: var(--on-surface-variant, #3e4941);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+/* Abas do líder */
+.lider-tabs {
+    display: flex;
+    gap: 0.25rem;
+    background: var(--surface-container, #efeded);
+    border-radius: 12px;
+    padding: 0.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.lider-tab {
+    flex: 1;
+    padding: 0.75rem 1rem;
+    border: none;
+    background: transparent;
+    border-radius: 10px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--on-surface-variant, #3e4941);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+}
+
+.lider-tab:hover {
+    background: rgba(111, 207, 151, 0.1);
+    color: var(--primary, #006d41);
+}
+
+.lider-tab.active {
+    background: var(--primary, #006d41);
+    color: white;
+    box-shadow: 0 2px 8px rgba(111, 207, 151, 0.3);
+}
+
+/* Cards internos */
+.lider-card {
+    background: var(--surface-container-lowest, white);
+    border: 1px solid var(--outline-variant, #e4e2e2);
+    border-radius: 16px;
+    padding: 1.25rem;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.card-header h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    color: var(--on-surface, #1b1c1c);
+    margin: 0;
+}
+
+.card-actions {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--outline-variant, #e4e2e2);
+}
+
+/* Tabelas */
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th {
+    background: var(--surface-container, #efeded);
+    padding: 0.75rem;
+    text-align: left;
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--on-surface-variant, #3e4941);
+    border-bottom: 2px solid var(--outline-variant, #e4e2e2);
+}
+
+.data-table td {
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--outline-variant, #e4e2e2);
+    vertical-align: middle;
+}
+
+.data-table tr:hover td {
+    background: rgba(111, 207, 151, 0.05);
+}
+
+.tabela-wrapper {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--outline-variant, #e4e2e2);
+}
+
+/* Toggle switch para presença */
+.toggle-switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 26px;
+}
+
+.toggle-switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #dc2626;
+    transition: 0.3s;
+    border-radius: 34px;
+}
+
+.toggle-slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: 0.3s;
+    border-radius: 50%;
+}
+
+.toggle-switch input:checked + .toggle-slider {
+    background-color: var(--success, #16a34a);
+}
+
+.toggle-switch input:checked + .toggle-slider:before {
+    transform: translateX(26px);
+}
+
+.presenca-texto {
+    margin-left: 0.75rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* Badges de status */
+.status-badge {
+    display: inline-block;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+}
+
+.status-bom {
+    background: #d1fae5;
+    color: #065f46;
+}
+
+.status-atencao {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-critico {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Turma badge no header */
+.turma-badge {
+    background: var(--primary, #006d41);
+    color: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin-left: 0.75rem;
+}
+
+/* Alunos faltantes */
+.alunos-faltantes-box {
+    background: var(--surface-container, #efeded);
+    border-radius: 12px;
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.alunos-faltantes-box h4 {
+    font-size: 0.875rem;
+    margin-bottom: 0.75rem;
+    color: var(--on-surface, #1b1c1c);
+}
+
+.faltantes-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.aluno-item {
+    background: white;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    border: 1px solid var(--outline-variant, #e4e2e2);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.justif-badge {
+    font-size: 0.65rem;
+    color: var(--warning, #d97706);
+    background: #fef3c7;
+    padding: 0.125rem 0.5rem;
+    border-radius: 12px;
+}
+
+/* Estatísticas */
+.estats-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.estat-card {
+    text-align: center;
+    padding: 1rem;
+    background: var(--surface-container, #efeded);
+    border-radius: 12px;
+}
+
+.estat-valor {
+    display: block;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary, #006d41);
+}
+
+.estat-label {
+    font-size: 0.7rem;
+    color: var(--on-surface-variant, #3e4941);
+    text-transform: uppercase;
+}
+
+.faltas-num {
+    font-weight: 700;
+    color: #dc2626;
+}
+
+/* Selectores */
+.data-selector, .mes-ano-selector {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.date-input, .ano-input {
+    padding: 0.5rem;
+    border: 1px solid var(--outline-variant, #e4e2e2);
+    border-radius: 8px;
+    font-size: 0.8rem;
+}
+
+/* Loading */
+.loading-spinner {
+    text-align: center;
+    padding: 2rem;
+    color: var(--outline, #6e7a70);
+}
+
+.loading-row, .empty-row {
+    text-align: center;
+    padding: 2rem;
+    color: var(--outline, #6e7a70);
+}
+
+/* Responsivo */
+@media (max-width: 768px) {
+    .lider-stats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .card-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .estats-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .lider-tabs {
+        flex-direction: column;
+    }
+    
+    .lider-tab {
+        text-align: center;
+    }
+}
