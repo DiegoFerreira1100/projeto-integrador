@@ -26,6 +26,14 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    // Elementos role="button" (logo/título do cabeçalho) também respondem a Enter e Espaço
+    document.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role="button"][tabindex]')) {
+            e.preventDefault();
+            e.target.click();
+        }
+    });
+
     // Fecha o menu de feriado/evento ao clicar fora
     document.addEventListener('click', (e) => {
         if (!e.target.closest('#custom-menu')) UI.fecharMenuContexto();

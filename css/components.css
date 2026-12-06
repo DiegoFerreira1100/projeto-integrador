@@ -82,7 +82,7 @@
 }
 
 .strength-strong {
-    background: var(--accent);
+    background: var(--primary, #006d41);
     width: 100%;
 }
 

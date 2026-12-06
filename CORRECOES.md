@@ -43,3 +43,20 @@ antigos (oferecida ao coordenador no primeiro login).
 - No Console do Firebase (coleção `users`), confira quem está como `coordenador`: como o cadastro era aberto, pode haver contas indevidas.
 - Escalas de monitoria antigas não tinham data e **não podem ser migradas**.
 - As pastas `skills/` e `.agents/` são material de assistente de IA e não fazem parte do sistema; podem ser removidas do repositório.
+
+---
+
+# v4.1 - Ajustes visuais e revisão da atualização
+
+- Painel inicial: o interior do retângulo tracejado do banner agora é branco (antes era transparente e mostrava o degradê verde).
+- Cartões de informação rápida: o ícone da "Data atual" era espremido porque o texto longo encolhia o quadrado (`flex-shrink`). Os três ícones agora têm o mesmo tamanho (44x44), as três colunas têm a mesma largura e a data foi para duas linhas.
+- Barra de força da senha: `--accent` não existia, então a barra "forte" ficava invisível. Agora usa `--primary`.
+- Cartão de período letivo: criado o estilo do cabeçalho, selos de tipo/status, datas e botões (estavam sem CSS).
+- Logo e título do cabeçalho (`role="button"`) agora também respondem a Enter/Espaço e têm foco visível.
+- Removida a pasta salva da v3.2 que estava dentro de `imagens/` (cópias de app.js, auth.js, database.js, etc., com ~750 KB) e era publicada na internet.
+
+## Arquivos que NÃO estão ligados ao index.html (código incompleto)
+`js/modules/diario.js`, `faltas.js`, `firebase-data.js`, `css/lider.css` (recurso "Líder de turma") e os restos da versão antiga
+`js/modules/app.js`, `config.js`, `turmas.js`. Nada disso aparece no sistema hoje. Antes de ligar o recurso do líder:
+`diario.js`/`faltas.js` gravam em `localStorage`/`sessionStorage`; `firebase-data.js` usa as coleções `turmas` e `alunos`,
+que não existem no banco atual e são bloqueadas pelo `firestore.rules`. `app.js` (de `js/modules/`) chama `Database.init()`, que não existe mais.

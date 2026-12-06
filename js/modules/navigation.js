@@ -80,8 +80,15 @@ const Navigation = (function() {
     function updateQuickInfo() {
         const dataEl = document.getElementById('current-date-display');
         if (dataEl) {
-            dataEl.textContent = new Date().toLocaleDateString('pt-BR',
-                { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const hoje = new Date();
+            dataEl.textContent = '';
+            const principal = document.createElement('span');
+            principal.className = 'info-date-main';
+            principal.textContent = hoje.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });   // ex.: 6 de dezembro
+            const semana = document.createElement('span');
+            semana.className = 'info-date-weekday';
+            semana.textContent = hoje.toLocaleDateString('pt-BR', { weekday: 'long' }) + ', ' + hoje.getFullYear();   // ex.: domingo, 2026
+            dataEl.append(principal, semana);
         }
         const prof = document.getElementById('professores-count');
         if (prof) prof.textContent = Database.getData('professores').length;

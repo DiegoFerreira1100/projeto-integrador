@@ -583,9 +583,9 @@ body::after {
 /* Informações Rápidas - IDÊNTICAS ao painel.html */
 .quick-info {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 20px;
-    max-width: 750px;
+    max-width: 860px;
     margin: 40px auto;
 }
 
@@ -608,6 +608,8 @@ body::after {
 }
 
 .info-icon-svg {
+    flex: 0 0 auto;
+    display: block;
     width: 28px;
     height: 28px;
     stroke: var(--primary);
@@ -636,6 +638,7 @@ body::after {
 }
 
 .info-value {
+    min-width: 0;
     font-size: 1.5rem;
     font-weight: 700;
     color: var(--on-surface);
@@ -2164,7 +2167,7 @@ tr:hover td {
     max-width: 100%;
     border: 1.5px dashed rgba(0, 109, 65, 0.22);
     border-radius: 16px;
-    background: transparent;
+    background: #ffffff;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -2689,4 +2692,76 @@ tr:hover td {
 /* Dia de hoje no calendário (v4.0) */
 .calendar-day.today:not(.selected):not(.empty) {
     box-shadow: inset 0 0 0 2px #0b7a46;
+}
+
+
+/* ============================================
+   v4.1 - Ajustes visuais
+   ============================================ */
+
+/* Cartão "Data atual": data em duas linhas (dia/mês/ano + dia da semana) */
+.info-card { min-width: 0; }
+.info-content { min-width: 0; }
+.info-date-main {
+    display: block;
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--on-surface);
+}
+.info-date-weekday {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--outline);
+    text-transform: capitalize;
+}
+
+/* Cartão de período letivo (antes o cabeçalho, os selos e os botões ficavam sem estilo) */
+.periodo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+.periodo-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+.periodo-titulo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.periodo-titulo h4 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--on-surface); }
+.periodo-tipo-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(0, 109, 65, 0.08);
+    color: var(--primary);
+}
+.periodo-status {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.periodo-card.ativo .periodo-status { background: rgba(111, 207, 151, 0.2); color: var(--primary); }
+.periodo-card.inativo .periodo-status { background: #ececec; color: #6b6b6b; }
+.periodo-datas { font-size: 0.9rem; font-weight: 600; color: var(--on-surface); }
+.periodo-dias { font-size: 0.85rem; color: var(--on-surface-variant, #555); display: flex; flex-wrap: wrap; gap: 6px; }
+.periodo-dias-label { font-weight: 600; }
+.periodo-obs { color: var(--outline); }
+.periodo-acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+
+/* Foco visível para o logo/título clicáveis do cabeçalho (acessibilidade por teclado) */
+.portal-logo:focus-visible,
+.portal-title:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
+    border-radius: 6px;
 }
